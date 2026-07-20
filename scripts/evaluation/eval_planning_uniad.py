@@ -322,7 +322,7 @@ def main(args):
         print(f"Histogram of gt x coordinates for waypoint {i+1}: {x_hist_gt}, {x_bins_gt}")
 
     # visualize all pred traj in a single plot and save it
-    vis_path = '/data/sandbox/workspace/user/zhenghaoz/peadvlm/test/noPEinput/vis/' + pred_path.split('/')[-5] + '/' + pred_path.split('/')[-3] + '/' + pred_path.split('/')[-2] + '/'
+    vis_path = osp.join('vis', 'uniad') + os.sep
     os.makedirs(vis_path, exist_ok=True)
 
     # draw all traj lines for prediction

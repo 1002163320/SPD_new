@@ -34,7 +34,11 @@ from nuscenes.utils.geometry_utils import view_points
 from functools import partial
 
 # Recommended style to use as the plots will show grids.
-plt.style.use('seaborn-whitegrid')
+# Matplotlib>=3.6 renamed seaborn-* styles to seaborn-v0_8-*.
+try:
+    plt.style.use('seaborn-v0_8-whitegrid')
+except OSError:
+    plt.style.use('seaborn-whitegrid')
 
 # Define a map geometry type for polygons and lines.
 Geometry = Union[Polygon, LineString]

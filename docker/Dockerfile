@@ -130,10 +130,14 @@ RUN apt update \
 
 WORKDIR /workspace
 
-# add user of current host sytem
-RUN groupadd -g ${HOST_GID} -o ${HOST_UNAME}
-RUN useradd --no-log-init -m -u ${HOST_UID} -g ${HOST_GID} -s /bin/bash ${HOST_UNAME} \
-    && echo ${HOST_UNAME}:${HOST_UNAME} | chpasswd
+# add user of current host system (skip when building as root: uid/gid 0 already exist)
+RUN if ! getent group "${HOST_UNAME}" >/dev/null 2>&1; then \
+      groupadd -g ${HOST_GID} -o ${HOST_UNAME}; \
+    fi \
+ && if ! id -u "${HOST_UNAME}" >/dev/null 2>&1; then \
+      useradd --no-log-init -m -u ${HOST_UID} -g ${HOST_GID} -s /bin/bash ${HOST_UNAME} \
+      && echo ${HOST_UNAME}:${HOST_UNAME} | chpasswd; \
+    fi
 USER ${HOST_UNAME}
 
 # make sure conda env is always active on startup there as well
@@ -143,13 +147,17 @@ RUN source /opt/conda/etc/profile.d/conda.sh && conda activate base \
 
 # switch back to root as default user
 USER root
-RUN usermod -aG sudo ${HOST_UNAME}
-RUN echo "${HOST_UNAME} ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers
+RUN if [ "${HOST_UNAME}" != "root" ]; then \
+      usermod -aG sudo ${HOST_UNAME} \
+      && echo "${HOST_UNAME} ALL=(ALL) NOPASSWD:ALL" >> /etc/sudoers; \
+    fi
 
 # copy inputrc to user for a nicer bash experience
 COPY ./inputrc /root/.inputrc
-RUN cp /root/.inputrc /home/${HOST_UNAME}/.inputrc \
-    && chown ${HOST_UNAME}:${HOST_GID} /home/${HOST_UNAME}/.inputrc
+RUN if [ "${HOST_UNAME}" != "root" ]; then \
+      cp /root/.inputrc /home/${HOST_UNAME}/.inputrc \
+      && chown ${HOST_UNAME}:${HOST_GID} /home/${HOST_UNAME}/.inputrc; \
+    fi
 
 WORKDIR /workspace
 
